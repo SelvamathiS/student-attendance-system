@@ -4,6 +4,14 @@ import java.time.LocalDate;
 import jakarta.persistence.*;
 import java.time.LocalTime;
 @Entity
+@Table(
+	    uniqueConstraints = {
+	        @UniqueConstraint(
+	            name = "uk_student_attendance_date",
+	            columnNames = {"student_id", "date"}
+	        )
+	    }
+	)
 public class Attendance {
 
     @Id

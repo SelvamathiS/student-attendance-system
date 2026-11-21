@@ -1,6 +1,6 @@
 package com.example.StudentAttendenceSystem.Controller;
-
 import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -11,7 +11,7 @@ import com.example.StudentAttendenceSystem.Model.AttendanceStatus;
 import com.example.StudentAttendenceSystem.Model.Student;
 import com.example.StudentAttendenceSystem.Service.AttendanceService;
 import com.example.StudentAttendenceSystem.Service.StudentService;
-
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/student")
 public class StudentController {
@@ -54,8 +54,23 @@ public class StudentController {
     }
 
     @PostMapping("/save-attendance")
-    public String saveAttendance(@RequestParam Long studentId) {
-        attendanceService.markAttendance(studentId, AttendanceStatus.PENDING);
+    public String saveAttendance(
+            @RequestParam Long studentId,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            attendanceService.markAttendance(
+                    studentId, AttendanceStatus.PENDING);
+
+            redirectAttributes.addFlashAttribute(
+                    "success", "Attendance request submitted successfully!");
+
+        } catch (RuntimeException e) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", e.getMessage());
+        }
+
         return "redirect:/student/dashboard";
     }
 }
