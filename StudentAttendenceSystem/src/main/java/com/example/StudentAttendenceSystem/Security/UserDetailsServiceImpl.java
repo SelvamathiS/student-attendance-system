@@ -2,7 +2,9 @@ package com.example.StudentAttendenceSystem.Security;
 
 import com.example.StudentAttendenceSystem.Model.Student;
 import com.example.StudentAttendenceSystem.Reposistory.StudentRepository;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -19,25 +21,47 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    // Read from environment variables; nothing is stored in the code
+    @Value("${ADMIN_EMAIL:}")
+    private String adminEmail;
+    @Value("${ADMIN_PASSWORD:}")
+    private String adminPassword;
+    @Value("${TEACHER_EMAIL:}")
+    private String teacherEmail;
+    @Value("${TEACHER_PASSWORD:}")
+    private String teacherPassword;
+
+    private String adminHash;
+    private String teacherHash;
+
+    @PostConstruct
+    void init() {
+        // Encode once at startup. If a variable is missing, that account is disabled.
+        if (!adminEmail.isBlank() && !adminPassword.isBlank()) {
+            adminHash = passwordEncoder.encode(adminPassword);
+        }
+        if (!teacherEmail.isBlank() && !teacherPassword.isBlank()) {
+            teacherHash = passwordEncoder.encode(teacherPassword);
+        }
+    }
+
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // Admin hardcoded
-        if ("admin@gmail.com".equals(email)) {
-            return User.withUsername("admin@gmail.com")
-                    .password(passwordEncoder.encode("admin123"))
+
+        if (adminHash != null && adminEmail.equalsIgnoreCase(email)) {
+            return User.withUsername(adminEmail)
+                    .password(adminHash)
                     .roles("ADMIN")
                     .build();
         }
 
-        // Teacher hardcoded
-        if ("teacher@gmail.com".equals(email)) {
-            return User.withUsername("teacher@gmail.com")
-                    .password(passwordEncoder.encode("teacher123"))
+        if (teacherHash != null && teacherEmail.equalsIgnoreCase(email)) {
+            return User.withUsername(teacherEmail)
+                    .password(teacherHash)
                     .roles("TEACHER")
                     .build();
         }
 
-        // Student from database
         Student student = studentRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 

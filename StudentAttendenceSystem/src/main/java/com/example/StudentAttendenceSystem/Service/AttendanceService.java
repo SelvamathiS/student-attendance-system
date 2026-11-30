@@ -19,6 +19,11 @@ public class AttendanceService {
 
     @Autowired
     private StudentRepository studentRepo;
+    public Attendance getTodayAttendance(Long studentId) {
+        return attendanceRepo
+                .findByStudentIdAndDate(studentId, LocalDate.now())
+                .orElse(null);
+    }
 
  // Current code — checkIn and checkOut are never set!
     public Attendance markAttendance(Long studentId, AttendanceStatus status) {
@@ -43,11 +48,13 @@ public class AttendanceService {
     }
 
     public long getPresentCount() {
-        return attendanceRepo.countByStatus(AttendanceStatus.PRESENT);
+        return attendanceRepo.countByDateAndStatus(
+            LocalDate.now(), AttendanceStatus.PRESENT);
     }
 
     public long getAbsentCount() {
-        return attendanceRepo.countByStatus(AttendanceStatus.ABSENT);
+        return attendanceRepo.countByDateAndStatus(
+            LocalDate.now(), AttendanceStatus.ABSENT);
     }
 
     public long getPresentCountByStudent(Long studentId) {
@@ -108,6 +115,24 @@ public class AttendanceService {
     public List<Attendance> getByDayMonthYear(int day, int month, int year) {
         return attendanceRepo.findByDayMonthAndYear(day, month, year);
     }
+
+public void markStudentCheckOut(Long studentId) {
+    LocalDate today = LocalDate.now();
+
+    Attendance attendance = attendanceRepo
+            .findByStudentIdAndDate(studentId, today)
+            .orElseThrow(() ->
+                    new RuntimeException("Today's attendance not found!"));
+
+    // Check-out is allowed only after teacher approval
+    if (attendance.getStatus() != AttendanceStatus.PRESENT) {
+        throw new RuntimeException(
+                "Check out is allowed only after attendance approval!");
+    }
+
+    markCheckOut(attendance.getId());
+}
+
     public void markCheckOut(Long attendanceId) {
         Attendance attendance = attendanceRepo.findById(attendanceId)
                 .orElseThrow(() -> new RuntimeException("Attendance not found!"));

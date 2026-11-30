@@ -1,3 +1,4 @@
+
 package com.example.StudentAttendenceSystem.Security;
 
 import org.springframework.context.annotation.Bean;
@@ -22,10 +23,32 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/register", "/css/**", "/js/**").permitAll()
+
+                .requestMatchers(
+                    "/login",
+                    "/register",
+                    "/css/**",
+                    "/js/**"
+                ).permitAll()
+
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+
                 .requestMatchers("/teacher/**").hasRole("TEACHER")
+
                 .requestMatchers("/student/**").hasRole("STUDENT")
+
+             // Teacher only
+                .requestMatchers(
+                    "/attendance/save",
+                    "/mark-attendance"
+                ).hasRole("TEACHER")
+
+                // Admin and Teacher
+                .requestMatchers(
+                    "/attendance/**",
+                    "/excel/**",
+                    "/view-attendance"
+                ).hasAnyRole("ADMIN", "TEACHER")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

@@ -107,7 +107,6 @@
                th:text="${student.department}">
                 Department
             </p>
-
         </div>
 
         <!-- Attendance Counts -->
@@ -118,9 +117,7 @@
                      style="background: linear-gradient(135deg,#059669,#10b981)">
 
                     <h5>My Present Days</h5>
-
                     <h2 th:text="${presentCount}">0</h2>
-
                 </div>
             </div>
 
@@ -129,10 +126,113 @@
                      style="background: linear-gradient(135deg,#dc2626,#ef4444)">
 
                     <h5>My Absent Days</h5>
-
                     <h2 th:text="${absentCount}">0</h2>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Today's Attendance Details -->
+        <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+
+            <h5 class="fw-semibold mb-3 text-center">
+                Today's Attendance Details
+            </h5>
+
+            <!-- Attendance Exists -->
+            <div th:if="${todayAttendance != null}">
+
+                <div class="row text-center mb-3">
+
+                    <div class="col-md-6">
+                        <p class="text-muted mb-1">Check-in Time</p>
+
+                        <h5 class="text-success"
+                            th:text="${todayAttendance.checkIn != null ? todayAttendance.checkIn : 'Not recorded'}">
+                            Not recorded
+                        </h5>
+                    </div>
+
+                    <div class="col-md-6">
+                        <p class="text-muted mb-1">Check-out Time</p>
+
+                        <h5 class="text-primary"
+                            th:text="${todayAttendance.checkOut != null ? todayAttendance.checkOut : 'Not recorded'}">
+                            Not recorded
+                        </h5>
+                    </div>
 
                 </div>
+
+                <!-- Attendance Status -->
+                <div class="text-center mb-3">
+
+                    <span class="badge bg-warning text-dark"
+                          th:if="${todayAttendance.status.name() == 'PENDING'}">
+                        PENDING
+                    </span>
+
+                    <span class="badge bg-success"
+                          th:if="${todayAttendance.status.name() == 'PRESENT'
+                                  or todayAttendance.status.name() == 'APPROVED'}">
+                        PRESENT
+                    </span>
+
+                    <span class="badge bg-danger"
+                          th:if="${todayAttendance.status.name() == 'ABSENT'
+                                  or todayAttendance.status.name() == 'REJECTED'}">
+                        ABSENT
+                    </span>
+
+                </div>
+
+                <!-- Check-out Button -->
+                <div class="text-center"
+                     th:if="${todayAttendance.checkIn != null
+                             and todayAttendance.checkOut == null
+                             and todayAttendance.status.name() != 'ABSENT'
+                             and todayAttendance.status.name() != 'REJECTED'}">
+
+                    <form th:action="@{/student/check-out}" method="post">
+
+                        <button type="submit"
+                                class="btn btn-success px-4">
+                            Check Out
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- Already Checked Out -->
+                <div class="text-center"
+                     th:if="${todayAttendance.checkOut != null}">
+
+                    <span class="text-success fw-semibold">
+                        Check-out completed successfully!
+                    </span>
+
+                </div>
+
+                <!-- No Check-in -->
+                <div class="text-center"
+                     th:if="${todayAttendance.checkIn == null}">
+
+                    <span class="text-muted">
+                        Check-in time is not available.
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- No Attendance Exists -->
+            <div th:if="${todayAttendance == null}"
+                 class="text-center">
+
+                <p class="text-muted mb-0">
+                    No attendance request submitted today.
+                </p>
+
             </div>
 
         </div>
@@ -148,12 +248,10 @@
                 Submit your attendance request for teacher approval.
             </p>
 
-            <form th:action="@{/student/save-attendance}"
+            <!-- Show Submit Button Only When No Attendance Exists -->
+            <form th:if="${todayAttendance == null}"
+                  th:action="@{/student/save-attendance}"
                   method="post">
-
-                <input type="hidden"
-                       name="studentId"
-                       th:value="${student.id}" />
 
                 <button type="submit"
                         class="btn btn-primary px-4">
@@ -161,6 +259,12 @@
                 </button>
 
             </form>
+
+            <div th:if="${todayAttendance != null}">
+                <span class="text-muted">
+                    Attendance request already submitted today.
+                </span>
+            </div>
 
         </div>
 
