@@ -115,6 +115,12 @@ public class AttendanceService {
     public List<Attendance> getByDayMonthYear(int day, int month, int year) {
         return attendanceRepo.findByDayMonthAndYear(day, month, year);
     }
+ // Supports any combination of day, month and year filters
+    public List<Attendance> getByOptionalFilters(
+            Integer day, Integer month, Integer year) {
+
+        return attendanceRepo.findByOptionalFilters(day, month, year);
+    }
 
 public void markStudentCheckOut(Long studentId) {
     LocalDate today = LocalDate.now();

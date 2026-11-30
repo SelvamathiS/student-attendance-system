@@ -1,3 +1,4 @@
+
 package com.example.StudentAttendenceSystem.Controller;
 
 import java.io.IOException;
@@ -45,36 +46,32 @@ public class AttendanceController {
             attendanceService.markAttendance(studentId, attendanceStatus);
             redirectAttributes.addFlashAttribute("success", "Attendance marked!");
         } catch (RuntimeException e) {
-            // ✅ Show error if duplicate
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/mark-attendance";
     }
 
-    // ✅ New: filter by day + month + year
+    // Filter by any combination of day, month and year
     @GetMapping("/attendance/filter")
-    public String byDayMonthYear(@RequestParam(required = false) Integer day,
-                                  @RequestParam(required = false) Integer month,
-                                  @RequestParam(required = false) Integer year,
-                                  Model model) {
-        if (day != null && month != null && year != null) {
-            model.addAttribute("attendanceList",
-                    attendanceService.getByDayMonthYear(day, month, year));
-        } else if (month != null && year != null) {
-            model.addAttribute("attendanceList",
-                    attendanceService.getByMonth(month, year));
-        } else {
-            model.addAttribute("attendanceList", attendanceService.getAll());
-        }
+    public String byDayMonthYear(
+            @RequestParam(required = false) Integer day,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            Model model) {
+
+        model.addAttribute("attendanceList",
+                attendanceService.getByOptionalFilters(day, month, year));
+
         return "view-attendance";
     }
+
     @GetMapping("/view-attendance")
     public String viewAttendance(Model model) {
         model.addAttribute("attendanceList", attendanceService.getAll());
         return "view-attendance";
     }
 
-    // FIX: Use proper repository query instead of full in-memory stream filter
+    // Filter by month and year
     @GetMapping("/attendance/month")
     public String byMonth(@RequestParam int month,
                           @RequestParam int year,
@@ -83,6 +80,8 @@ public class AttendanceController {
                 attendanceService.getByMonth(month, year));
         return "view-attendance";
     }
+
+    // Export filtered or all attendance records to Excel
     @GetMapping("/attendance/export")
     public void exportToExcel(
             @RequestParam(required = false) Integer day,
@@ -90,20 +89,13 @@ public class AttendanceController {
             @RequestParam(required = false) Integer year,
             HttpServletResponse response) throws IOException {
 
-        List<Attendance> list;
-
-        // Export filtered or all records
-        if (day != null && month != null && year != null) {
-            list = attendanceService.getByDayMonthYear(day, month, year);
-        } else if (month != null && year != null) {
-            list = attendanceService.getByMonth(month, year);
-        } else {
-            list = attendanceService.getAll();
-        }
+        List<Attendance> list =
+                attendanceService.getByOptionalFilters(day, month, year);
 
         AttendanceExcelExporter exporter = new AttendanceExcelExporter(list);
         exporter.export(response);
     }
+
     @PostMapping("/attendance/checkout/{id}")
     public String checkOut(@PathVariable Long id,
                            RedirectAttributes redirectAttributes) {
@@ -115,5 +107,4 @@ public class AttendanceController {
         }
         return "redirect:/view-attendance";
     }
-    
 }

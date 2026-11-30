@@ -21,6 +21,15 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
            "WHERE MONTH(a.date) = :month AND YEAR(a.date) = :year")
     List<Attendance> findByMonthAndYear(@Param("month") int month,
                                         @Param("year") int year);
+ // Optional day / month / year filter
+    @Query("SELECT a FROM Attendance a JOIN FETCH a.student " +
+           "WHERE (:day IS NULL OR DAY(a.date) = :day) " +
+           "AND (:month IS NULL OR MONTH(a.date) = :month) " +
+           "AND (:year IS NULL OR YEAR(a.date) = :year) " +
+           "ORDER BY a.date, a.id")
+    List<Attendance> findByOptionalFilters(@Param("day") Integer day,
+                                           @Param("month") Integer month,
+                                           @Param("year") Integer year);
 
     @Query("SELECT a FROM Attendance a JOIN FETCH a.student " +
            "WHERE a.date BETWEEN :start AND :end")
